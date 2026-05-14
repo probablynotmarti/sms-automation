@@ -384,6 +384,8 @@ function DataImporterView({ customers, onImport }) {
   const [selectedSheet,  setSelectedSheet]  = useState("");
   const [parsed,         setParsed]         = useState([]);
   const [importResult,   setImportResult]   = useState(null); // { added, dupes }
+  const [importing,      setImporting]      = useState(false);
+  const [importError,    setImportError]    = useState(null);
 
   const existingVINs = useMemo(()=>new Set(customers.map(c=>c.vin).filter(Boolean)), [customers]);
 
@@ -426,12 +428,20 @@ function DataImporterView({ customers, onImport }) {
     if (workbook) parseSheetData(workbook, sheet);
   };
 
-  const handleImport = () => {
-    onImport(newRows);
-    setImportResult({ added: newRows.length, dupes: dupeRows.length });
-    setParsed([]);
-    setWorkbook(null);
-    setFileName("");
+  const handleImport = async () => {
+    setImporting(true);
+    setImportError(null);
+    try {
+      await onImport(newRows);
+      setImportResult({ added: newRows.length, dupes: dupeRows.length });
+      setParsed([]);
+      setWorkbook(null);
+      setFileName("");
+    } catch (err) {
+      setImportError(err?.message || "Import failed — please try again.");
+    } finally {
+      setImporting(false);
+    }
   };
 
   return (
@@ -440,6 +450,18 @@ function DataImporterView({ customers, onImport }) {
         <h2 className="text-xl font-semibold text-slate-800">Import Data</h2>
         <p className="text-sm text-slate-500 mt-0.5">Upload an XLSX or CSV export from your DMS. Duplicate VINs are skipped automatically.</p>
       </div>
+
+      {/* ── Error banner ── */}
+      {importError && (
+        <div className="flex items-center gap-3 mb-5 px-4 py-3.5 bg-red-50 border border-red-200 rounded-xl">
+          <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0"/>
+          <div className="flex-1 text-sm">
+            <span className="font-semibold text-red-700">Import failed: </span>
+            <span className="text-red-600">{importError}</span>
+          </div>
+          <button onClick={()=>setImportError(null)} className="text-red-400 hover:text-red-600 transition-colors"><X className="w-4 h-4"/></button>
+        </div>
+      )}
 
       {/* ── Success banner ── */}
       {importResult && (
@@ -528,9 +550,11 @@ function DataImporterView({ customers, onImport }) {
               <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 bg-slate-50/70">
                 <p className="text-xs font-semibold text-slate-600 uppercase tracking-widest">Preview (first 50 rows)</p>
                 {newRows.length>0 && (
-                  <button onClick={handleImport}
-                    className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition-colors">
-                    <Upload className="w-4 h-4"/> Import {newRows.length} Record{newRows.length!==1?"s":""}
+                  <button onClick={handleImport} disabled={importing}
+                    className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
+                    {importing
+                      ? <><Loader2 className="w-4 h-4 animate-spin"/> Saving…</>
+                      : <><Upload className="w-4 h-4"/> Import {newRows.length} Record{newRows.length!==1?"s":""}</>}
                   </button>
                 )}
               </div>
@@ -1377,7 +1401,8 @@ export default function CRODashboard() {
   // ── Import ────────────────────────────────────────────────────────────────
   const handleImport = async (newRows) => {
     const rows = newRows.map(toDbCustomer);
-    const { data } = await supabase.from("customers").insert(rows).select();
+    const { data, error } = await supabase.from("customers").insert(rows).select();
+    if (error) throw new Error(error.message);
     if (data) setCustomers(p => [...p, ...data.map(mapCustomer)]);
   };
 
