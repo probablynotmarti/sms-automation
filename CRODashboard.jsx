@@ -20,6 +20,7 @@ const HEADER_MAP = {
   "Released Date":                    "releasedDate",
   "VIN":                              "vin",
   "CS No.":                           "csNo",
+  "PLATE":                            "plate",
   "Model":                            "model",
   "Customer Name":                    "name",
   "Contact Info":                     "phone",
@@ -88,7 +89,23 @@ const sanitizeRow = (row, headers, idx = 0) => {
   const toDate = (v) => {
     if (v === "" || v == null) return null;
     if (typeof v === "number") return excelToISO(v);
-    return String(v).trim() || null;
+    const s = String(v).trim();
+    if (!s) return null;
+    // Strip trailing notes in parens/brackets, e.g. "5/12/26(pms done)" → "5/12/26"
+    const cleaned = s.replace(/[\(\[].*/g, "").trim();
+    // Try M/D/YY or M/D/YYYY at the start
+    const m = cleaned.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+    if (m) {
+      let [, mo, day, yr] = m;
+      if (yr.length === 2) yr = parseInt(yr) < 50 ? `20${yr}` : `19${yr}`;
+      const y = parseInt(yr);
+      if (y >= 1900 && y <= 2100) {
+        return `${yr}-${mo.padStart(2, "0")}-${day.padStart(2, "0")}`;
+      }
+    }
+    // Try ISO or any parseable string (but guard against "SMS", plain text)
+    if (/^\d{4}-\d{2}-\d{2}/.test(cleaned)) return cleaned.slice(0, 10);
+    return null; // "SMS", "sms", free-text notes → null, not an error
   };
 
   const vin = String(raw.vin ?? "").trim();
@@ -114,7 +131,7 @@ const sanitizeRow = (row, headers, idx = 0) => {
     sms3:               null,
     // Library compat shims
     address:            String(raw.dealer ?? "").trim() || "—",
-    plate:              String(raw.csNo ?? "").trim() || "—",
+    plate:              String(raw.plate ?? "").trim() || "—",
     yearBought:         (() => { const d = toDate(raw.releasedDate); return d ? new Date(d).getFullYear() : null; })(),
   };
 };
