@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm create *)",
+      "Bash(npm install *)",
+      "Bash(npm run *)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:5173)",
+      "Bash(npx vite *)",
+      "mcp__Claude_in_Chrome__computer",
+      "mcp__Claude_in_Chrome__navigate",
+      "mcp__Claude_in_Chrome__javascript_tool",
+      "Bash(pbpaste)",
+      "Bash(SUPABASE_URL=https://zozzrxlpjuakycrqqxnv.supabase.co SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpvenpyeGxwanVha3ljcnFxeG52Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3ODczNDY2MiwiZXhwIjoyMDk0MzEwNjYyfQ.Yzy2Ov78kj__dxyclONJm4MsVUviRHg2XpP_jY5oVWg node supabase/seed.js)",
+      "Bash(curl -s -X POST https://zozzrxlpjuakycrqqxnv.supabase.co/rest/v1/rpc/exec_sql -H 'apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpvenpyeGxwanVha3ljcnFxeG52Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3ODczNDY2MiwiZXhwIjoyMDk0MzEwNjYyfQ.Yzy2Ov78kj__dxyclONJm4MsVUviRHg2XpP_jY5oVWg' -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpvenpyeGxwanVha3ljcnFxeG52Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3ODczNDY2MiwiZXhwIjoyMDk0MzEwNjYyfQ.Yzy2Ov78kj__dxyclONJm4MsVUviRHg2XpP_jY5oVWg' -H 'Content-Type: application/json' --data-raw '{\"query\":\"SELECT 1\"}')",
+      "Bash(curl -s -X POST https://api.supabase.com/v1/projects/zozzrxlpjuakycrqqxnv/database/query -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpvenpyeGxwanVha3ljcnFxeG52Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3ODczNDY2MiwiZXhwIjoyMDk0MzEwNjYyfQ.Yzy2Ov78kj__dxyclONJm4MsVUviRHg2XpP_jY5oVWg' -H 'Content-Type: application/json' -d '{\"query\":\"SELECT 1 as ok\"}')",
+      "Bash(git init *)",
+      "Bash(git add *)"
+    ]
+  }
+}
