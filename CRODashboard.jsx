@@ -628,19 +628,34 @@ function CustomerLibraryView({ customers, queuedCustomerIds, onMoveToQueue, onLo
   const [selected, setSelected] = useState(new Set());
   const [sortCol,  setSortCol]  = useState("lastPMS");
   const [sortDir,  setSortDir]  = useState("asc");
+  const [search,   setSearch]   = useState("");
 
   const handleSort = (col) => {
     if (sortCol===col) setSortDir(d=>d==="asc"?"desc":"asc");
     else { setSortCol(col); setSortDir("asc"); }
   };
 
-  const sorted = useMemo(()=>[...customers].sort((a,b)=>{
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return customers;
+    return customers.filter(c =>
+      (c.name    || "").toLowerCase().includes(q) ||
+      (c.phone   || "").toLowerCase().includes(q) ||
+      (c.vehicle || "").toLowerCase().includes(q) ||
+      (c.model   || "").toLowerCase().includes(q) ||
+      (c.plate   || "").toLowerCase().includes(q) ||
+      (c.csNo    || "").toLowerCase().includes(q) ||
+      (c.dealer  || "").toLowerCase().includes(q)
+    );
+  }, [customers, search]);
+
+  const sorted = useMemo(()=>[...filtered].sort((a,b)=>{
     let av = ["lastPMS","releasedDate","call1"].includes(sortCol) ? new Date(a[sortCol]||0) : a[sortCol];
     let bv = ["lastPMS","releasedDate","call1"].includes(sortCol) ? new Date(b[sortCol]||0) : b[sortCol];
     if(av<bv) return sortDir==="asc"?-1:1;
     if(av>bv) return sortDir==="asc"?1:-1;
     return 0;
-  }), [customers, sortCol, sortDir]);
+  }), [filtered, sortCol, sortDir]);
 
   const selectable   = sorted.filter(c=>!queuedCustomerIds.has(c.id));
   const allSelected  = selected.size>0 && selected.size===selectable.length;
@@ -665,10 +680,32 @@ function CustomerLibraryView({ customers, queuedCustomerIds, onMoveToQueue, onLo
       <div className="flex items-start justify-between gap-4 mb-5 flex-wrap">
         <div>
           <h2 className="text-xl font-semibold text-slate-800">Customer Library</h2>
-          <p className="text-sm text-slate-500 mt-0.5">{customers.length} clients · sorted by Last PMS by default</p>
+          <p className="text-sm text-slate-500 mt-0.5">
+            {search ? `${sorted.length} of ${customers.length} clients` : `${customers.length} clients`} · sorted by Last PMS by default
+          </p>
         </div>
-        <div className="flex items-center gap-2 text-xs text-slate-500 bg-white border border-slate-200 rounded-lg px-3 py-2 flex-shrink-0">
-          <CalendarDays className="w-3.5 h-3.5"/> Oldest PMS first
+        <div className="flex items-center gap-2 flex-shrink-0 flex-wrap justify-end">
+          {/* Search */}
+          <div className="relative">
+            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/>
+            </svg>
+            <input
+              type="text"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Search name, phone, vehicle…"
+              className="pl-9 pr-8 py-2 text-sm rounded-lg border border-slate-200 bg-white text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent w-64"
+            />
+            {search && (
+              <button onClick={() => setSearch("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                <X className="w-3.5 h-3.5"/>
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-2 text-xs text-slate-500 bg-white border border-slate-200 rounded-lg px-3 py-2">
+            <CalendarDays className="w-3.5 h-3.5"/> Oldest PMS first
+          </div>
         </div>
       </div>
 
