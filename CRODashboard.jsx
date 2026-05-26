@@ -137,9 +137,9 @@ const sanitizeRow = (row, headers, idx = 0) => {
 };
 
 const generateDraft = (c) => {
-  const first = c.name.split(" ")[0];
-  const pmsStr = c.lastPMS ? `last completed: ${fmtDate(c.lastPMS)}` : "overdue";
-  return `Hi ${first}, your ${c.vehicle} is due for its Preventive Maintenance Service (${pmsStr}). Please call us at (555) 800-1234 or reply YES to schedule. — Riverside Auto Service`;
+  const hr = new Date().getHours();
+  const greeting = hr < 12 ? "Morning" : hr < 18 ? "Afternoon" : "Evening";
+  return `Good ${greeting} Valued Customer! ${c.name}, this is a friendly reminder for your 1,000 km or 1-month Periodic Maintenance Service (PMS) for your ${c.vehicle} — whichever comes first after releasing ng unit ninyo.\n\nKung may questions po kayo, or kung gusto n'yong mag-reschedule/cancel ng appointment, feel free to contact us at: 📞 0945 155 3021\n\nWe are open Monday to Saturday,\n\n8:00 AM – 5:00 PM to assist you. Thank you, and we look forward to serving you!\n\nCRO – Bernadette`;
 };
 
 // ─── Supabase mapping helpers ─────────────────────────────────────────────────
