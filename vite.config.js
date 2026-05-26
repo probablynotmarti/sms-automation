@@ -10,7 +10,6 @@ export default defineConfig({
           'react-vendor':    ['react', 'react-dom'],
           'supabase-vendor': ['@supabase/supabase-js'],
           'xlsx-vendor':     ['xlsx'],
-          'icons-vendor':    ['lucide-react'],
         },
       },
     },
