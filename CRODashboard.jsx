@@ -1692,9 +1692,16 @@ export default function CRODashboard() {
     setPresets(p => p.filter(pr => pr.id !== id));
   };
 
-  // ── Derived ───────────────────────────────────────────────────────────────
-  const todayLabel = new Date().toLocaleDateString("en-US", { weekday:"long", year:"numeric", month:"long", day:"numeric" });
-  const username   = user?.user_metadata?.username || user?.email?.split("@")[0] || "CRO";
+  // ── Derived (must be before any early return) ─────────────────────────────
+  const todayLabel     = new Date().toLocaleDateString("en-US", { weekday:"long", year:"numeric", month:"long", day:"numeric" });
+  const username       = user?.user_metadata?.username || user?.email?.split("@")[0] || "CRO";
+  const inboundReplies = useMemo(() => conversations.filter(c => c.direction === "inbound"), [conversations]);
+  const unreadCount    = useMemo(() => inboundReplies.filter(c => !c._read).length, [inboundReplies]);
+
+  const handleOpenReplies = () => {
+    setConversations(p => p.map(c => c.direction === "inbound" ? { ...c, _read: true } : c));
+    setActiveView("replies");
+  };
 
   // ── Loading screen ────────────────────────────────────────────────────────
   if (loading) {
@@ -1707,15 +1714,6 @@ export default function CRODashboard() {
       </div>
     );
   }
-
-  const inboundReplies  = useMemo(() => conversations.filter(c => c.direction === "inbound"), [conversations]);
-  const unreadCount     = useMemo(() => inboundReplies.filter(c => !c._read).length, [inboundReplies]);
-
-  // Mark all inbound as read when the user opens the inbox
-  const handleOpenReplies = () => {
-    setConversations(p => p.map(c => c.direction === "inbound" ? { ...c, _read: true } : c));
-    setActiveView("replies");
-  };
 
   const NAV = [
     { id:"dashboard", label:"Dashboard",        Icon:LayoutDashboard },
