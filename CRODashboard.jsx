@@ -884,7 +884,7 @@ function PresetManagerModal({ presets, onClose, onSave, onDelete }) {
 
 // ─── SMS Queue ────────────────────────────────────────────────────────────────
 
-function SMSQueueView({ queue, onMessageChange, onApprove, onReject, presets, onSavePreset, onDeletePreset }) {
+function SMSQueueView({ queue, onMessageChange, onApprove, onReject, presets, onSavePreset, onDeletePreset, sendingIds = new Set(), conversations = [], onViewThread }) {
   const [selected,       setSelected]       = useState(new Set());
   const [exiting,        setExiting]        = useState({});
   const [presetsOpen,    setPresetsOpen]    = useState(false);
@@ -1100,11 +1100,18 @@ function SMSQueueView({ queue, onMessageChange, onApprove, onReject, presets, on
                       </td>
 
                       <td className="px-4 py-4 align-top">
-                        {es==="approved"
-                          ? <span className="flex items-center gap-1 text-xs font-medium text-emerald-600 whitespace-nowrap"><Check className="w-3.5 h-3.5"/> Sending…</span>
+                        {es==="approved" || sendingIds.has(item.id)
+                          ? <span className="flex items-center gap-1 text-xs font-medium text-blue-600 whitespace-nowrap"><Loader2 className="w-3.5 h-3.5 animate-spin"/> Sending…</span>
                           : es==="rejected"
                           ? <span className="flex items-center gap-1 text-xs font-medium text-red-500 whitespace-nowrap"><X className="w-3.5 h-3.5"/> Rejected</span>
                           : <div className="flex items-center gap-1.5">
+                              {(() => { const replies = conversations.filter(c=>c.customerId===item.customerId&&c.direction==="inbound"); return replies.length>0 ? (
+                                <button onClick={()=>onViewThread&&onViewThread({id:item.customerId,name:item.name,phone:item.phone,vehicle:item.vehicle})} title="View replies"
+                                  className="relative w-8 h-8 flex items-center justify-center rounded-lg text-emerald-600 border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 transition-colors">
+                                  <MessageSquare className="w-4 h-4"/>
+                                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-emerald-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">{replies.length}</span>
+                                </button>
+                              ) : null; })()}
                               <button onClick={()=>exitItem(item.id,"approved")} title="Approve & Send"
                                 className="w-8 h-8 flex items-center justify-center rounded-lg text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition-colors">
                                 <Check className="w-4 h-4"/>
@@ -1282,6 +1289,61 @@ function DashboardView({ customers, queueCount, activityLogs, onNavigate }) {
   );
 }
 
+// ─── Thread Modal ─────────────────────────────────────────────────────────────
+
+function ThreadModal({ customer, conversations, onClose }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/40 backdrop-blur-sm" onClick={onClose}>
+      <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl flex flex-col max-h-[80vh]" onClick={e=>e.stopPropagation()}>
+        {/* Header */}
+        <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-100">
+          <Avatar name={customer.name} size="sm"/>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-slate-800 truncate">{customer.name}</p>
+            <p className="text-xs text-slate-400">{customer.phone} · {customer.vehicle}</p>
+          </div>
+          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors">
+            <X className="w-4 h-4"/>
+          </button>
+        </div>
+        {/* Messages */}
+        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+          {conversations.length === 0
+            ? <p className="text-sm text-slate-400 text-center py-8">No messages yet.</p>
+            : conversations.map(c => (
+              <div key={c.id} className={`flex ${c.direction==="outbound"?"justify-end":"justify-start"}`}>
+                <div className={`max-w-[75%] px-4 py-2.5 rounded-2xl text-sm ${
+                  c.direction==="outbound"
+                    ? "bg-blue-600 text-white rounded-br-sm"
+                    : "bg-slate-100 text-slate-800 rounded-bl-sm"
+                }`}>
+                  <p className="leading-snug">{c.message}</p>
+                  <p className={`text-[10px] mt-1 ${c.direction==="outbound"?"text-blue-200":"text-slate-400"}`}>
+                    {new Date(c.createdAt).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}
+                    {c.direction==="outbound" && <span className="ml-1">{c.status==="sent"?"· Sent":"· Failed"}</span>}
+                  </p>
+                </div>
+              </div>
+            ))
+          }
+        </div>
+        {/* Footer note */}
+        <div className="px-5 py-3 border-t border-slate-100 bg-slate-50 rounded-b-2xl">
+          <p className="text-xs text-slate-400 text-center">Replies received automatically via TextBee · Outbound sent from company phone</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Conversation helpers ──────────────────────────────────────────────────────
+
+const mapConversation = (r) => ({
+  id: r.id, customerId: r.customer_id, direction: r.direction,
+  phone: r.phone, message: r.message, status: r.status,
+  createdAt: r.created_at,
+});
+
 // ─── Root ─────────────────────────────────────────────────────────────────────
 
 export default function CRODashboard() {
@@ -1292,7 +1354,10 @@ export default function CRODashboard() {
   const [activityLogs,      setActivityLogs]      = useState([]);
   const [callModalCustomer, setCallModalCustomer] = useState(null);
   const [presets,           setPresets]           = useState([]);
+  const [conversations,     setConversations]     = useState([]);
+  const [threadCustomer,    setThreadCustomer]    = useState(null);
   const [loading,           setLoading]           = useState(true);
+  const [sendingIds,        setSendingIds]        = useState(new Set());
   const msgTimers = useRef({});
 
   // ── Load all data from Supabase on mount ──────────────────────────────────
@@ -1303,19 +1368,33 @@ export default function CRODashboard() {
         { data: queue },
         { data: logs  },
         { data: pres  },
+        { data: convs },
       ] = await Promise.all([
         supabase.from("customers")     .select("*").order("last_pms",   { ascending: true,  nullsFirst: false }),
         supabase.from("sms_queue")     .select("*").order("created_at", { ascending: true  }),
         supabase.from("activity_logs") .select("*").order("created_at", { ascending: false }),
         supabase.from("presets")       .select("*").order("created_at", { ascending: true  }),
+        supabase.from("conversations") .select("*").order("created_at", { ascending: true  }),
       ]);
-      setCustomers   ((cust  || []).map(mapCustomer));
-      setSmsQueue    ((queue || []).map(mapQueueItem));
-      setActivityLogs((logs  || []).map(mapLog));
-      setPresets     ((pres  || []).map(mapPreset));
+      setCustomers      ((cust  || []).map(mapCustomer));
+      setSmsQueue       ((queue || []).map(mapQueueItem));
+      setActivityLogs   ((logs  || []).map(mapLog));
+      setPresets        ((pres  || []).map(mapPreset));
+      setConversations  ((convs || []).map(mapConversation));
       setLoading(false);
     }
     load();
+  }, []);
+
+  // ── Realtime: new incoming SMS replies ────────────────────────────────────
+  useEffect(() => {
+    const channel = supabase
+      .channel("conversations-realtime")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "conversations" }, (payload) => {
+        setConversations(p => [...p, mapConversation(payload.new)]);
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
   }, []);
 
   const queuedCustomerIds = useMemo(
@@ -1350,29 +1429,57 @@ export default function CRODashboard() {
 
   const handleApprove = async (id) => {
     const item = smsQueue.find(q => q.id === id);
-    if (item) {
-      // Write activity log
-      const logRow = {
-        id: `sms_${Date.now()}`, type: "sms", name: item.name,
-        phone: item.phone, message: item.message, status: "Sent",
-        datetime: `Today, ${fmtTime()}`,
-      };
-      await supabase.from("activity_logs").insert(logRow);
-      setActivityLogs(p => [mapLog(logRow), ...p]);
+    if (!item) return;
 
-      // Increment SMS attempt slot on customer
-      if (item.customerId) {
-        const c = customers.find(x => x.id === item.customerId);
-        if (c) {
-          const today  = todayISO();
-          const dbUpd  = !c.sms1 ? { sms1: today } : !c.sms2 ? { sms2: today } : !c.sms3 ? { sms3: today } : null;
-          if (dbUpd) {
-            await supabase.from("customers").update(dbUpd).eq("id", c.id);
-            setCustomers(p => p.map(x => x.id === c.id ? { ...x, ...dbUpd } : x));
+    setSendingIds(s => new Set(s).add(id));
+    try {
+      // Call Edge Function — sends via TextBee + logs to conversations & activity_logs
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-sms`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${session?.access_token}`,
+          },
+          body: JSON.stringify({
+            customerId: item.customerId,
+            phone:      item.phone,
+            message:    item.message,
+            name:       item.name,
+            vehicle:    item.vehicle,
+          }),
+        }
+      );
+      const result = await res.json();
+
+      if (result.success) {
+        // Increment SMS attempt slot on customer
+        if (item.customerId) {
+          const c = customers.find(x => x.id === item.customerId);
+          if (c) {
+            const today = todayISO();
+            const dbUpd = !c.sms1 ? { sms1: today } : !c.sms2 ? { sms2: today } : !c.sms3 ? { sms3: today } : null;
+            if (dbUpd) {
+              await supabase.from("customers").update(dbUpd).eq("id", c.id);
+              setCustomers(p => p.map(x => x.id === c.id ? { ...x, ...dbUpd } : x));
+            }
           }
         }
+        // Refresh activity logs from DB (Edge Function inserted it)
+        const { data: newLogs } = await supabase.from("activity_logs").select("*").order("created_at", { ascending: false }).limit(50);
+        if (newLogs) setActivityLogs(newLogs.map(mapLog));
+      } else {
+        // Fallback: alert agent that send failed but still allow removal
+        alert(`SMS send failed: ${result.error || "Unknown error"}. Check TextBee app is running on the phone.`);
       }
+    } catch (err) {
+      alert(`SMS send error: ${err.message}. Check TextBee app is running on the phone.`);
+    } finally {
+      setSendingIds(s => { const n = new Set(s); n.delete(id); return n; });
     }
+
     await supabase.from("sms_queue").delete().eq("id", id);
     setSmsQueue(p => p.filter(q => q.id !== id));
   };
@@ -1546,7 +1653,8 @@ export default function CRODashboard() {
           {activeView==="sms" && (
             <SMSQueueView queue={smsQueue} onMessageChange={handleMessageChange}
               onApprove={handleApprove} onReject={handleReject}
-              presets={presets} onSavePreset={handleSavePreset} onDeletePreset={handleDeletePreset}/>
+              presets={presets} onSavePreset={handleSavePreset} onDeletePreset={handleDeletePreset}
+              sendingIds={sendingIds} conversations={conversations} onViewThread={setThreadCustomer}/>
           )}
           {activeView==="logs"   && <ActivityLogsView logs={activityLogs}/>}
           {activeView==="upload" && <DataImporterView customers={customers} onImport={handleImport}/>}
@@ -1558,6 +1666,14 @@ export default function CRODashboard() {
           customer={callModalCustomer}
           onClose={()=>setCallModalCustomer(null)}
           onSubmit={handleLogCall}
+        />
+      )}
+
+      {threadCustomer && (
+        <ThreadModal
+          customer={threadCustomer}
+          conversations={conversations.filter(c => c.customerId === threadCustomer.id)}
+          onClose={()=>setThreadCustomer(null)}
         />
       )}
     </div>

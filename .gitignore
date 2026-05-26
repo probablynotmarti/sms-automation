@@ -19,3 +19,4 @@ npm-debug.log*
 
 # Supabase seed key (never commit service role key)
 supabase/.env
+.vercel

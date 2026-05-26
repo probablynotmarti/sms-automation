@@ -14,7 +14,26 @@
       "Bash(curl -s -X POST https://zozzrxlpjuakycrqqxnv.supabase.co/rest/v1/rpc/exec_sql -H 'apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpvenpyeGxwanVha3ljcnFxeG52Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3ODczNDY2MiwiZXhwIjoyMDk0MzEwNjYyfQ.Yzy2Ov78kj__dxyclONJm4MsVUviRHg2XpP_jY5oVWg' -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpvenpyeGxwanVha3ljcnFxeG52Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3ODczNDY2MiwiZXhwIjoyMDk0MzEwNjYyfQ.Yzy2Ov78kj__dxyclONJm4MsVUviRHg2XpP_jY5oVWg' -H 'Content-Type: application/json' --data-raw '{\"query\":\"SELECT 1\"}')",
       "Bash(curl -s -X POST https://api.supabase.com/v1/projects/zozzrxlpjuakycrqqxnv/database/query -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpvenpyeGxwanVha3ljcnFxeG52Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3ODczNDY2MiwiZXhwIjoyMDk0MzEwNjYyfQ.Yzy2Ov78kj__dxyclONJm4MsVUviRHg2XpP_jY5oVWg' -H 'Content-Type: application/json' -d '{\"query\":\"SELECT 1 as ok\"}')",
       "Bash(git init *)",
-      "Bash(git add *)"
+      "Bash(git add *)",
+      "Bash(git branch *)",
+      "Bash(git commit -m ' *)",
+      "mcp__Claude_in_Chrome__tabs_context_mcp",
+      "Bash(git --version)",
+      "Bash(curl --version)",
+      "Bash(git config *)",
+      "Read(//Users/marti/**)",
+      "Read(//Users/marti/.ssh/**)",
+      "Bash(cat /tmp/gh_create.json)",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\('login:', d.get\\('login'\\)\\); print\\('name:', d.get\\('name'\\)\\)\")",
+      "Bash(git remote *)",
+      "Bash(git push *)",
+      "Bash(npx vercel *)",
+      "Bash(open -a Safari https://vercel.com/account/tokens)",
+      "Bash(vercel login *)",
+      "Bash(vercel env *)",
+      "Bash(vercel link *)",
+      "Bash(vercel --prod --yes)",
+      "Bash(node -e ' *)"
     ]
   }
 }
