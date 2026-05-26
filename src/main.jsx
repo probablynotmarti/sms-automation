@@ -1,9 +1,34 @@
-import { StrictMode } from 'react'
+import { StrictMode, Component } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import LoginPage from './pages/LoginPage'
 import CRODashboard from '../CRODashboard.jsx'
+
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props)
+    this.state = { error: null }
+  }
+  static getDerivedStateFromError(error) {
+    return { error }
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div style={{ fontFamily: 'monospace', padding: 32, background: '#fff1f2', minHeight: '100vh' }}>
+          <h2 style={{ color: '#be123c', marginBottom: 8 }}>Something went wrong</h2>
+          <pre style={{ whiteSpace: 'pre-wrap', color: '#9f1239', fontSize: 13 }}>
+            {this.state.error?.message}
+            {'\n\n'}
+            {this.state.error?.stack}
+          </pre>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
 
 function App() {
   const { user, loading } = useAuth()
@@ -27,8 +52,10 @@ function App() {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <AuthProvider>
-      <App />
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </ErrorBoundary>
   </StrictMode>,
 )
