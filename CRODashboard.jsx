@@ -1081,7 +1081,16 @@ function SMSQueueView({ queue, onMessageChange, onApprove, onReject, presets, on
                                       {presets.map((p, idx) => (
                                         <button
                                           key={p.id}
-                                          onClick={()=>{ onMessageChange(item.id, p.text); setOpenDropdown(null); }}
+                                          onClick={()=>{
+                                            const hr = new Date().getHours();
+                                            const greeting = hr < 12 ? "Morning" : hr < 18 ? "Afternoon" : "Evening";
+                                            const filled = p.text
+                                              .replace(/\{GREETING\}/gi, greeting)
+                                              .replace(/\{NAME\}/gi, item.name || "")
+                                              .replace(/\{VEHICLE\}/gi, item.vehicle || "");
+                                            onMessageChange(item.id, filled);
+                                            setOpenDropdown(null);
+                                          }}
                                           className="w-full text-left px-3 py-2.5 hover:bg-blue-50 transition-colors group/preset"
                                         >
                                           <div className="flex items-start gap-2">
