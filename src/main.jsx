@@ -4,6 +4,7 @@ import './index.css'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import LoginPage from './pages/LoginPage'
 import CRODashboard from '../CRODashboard.jsx'
+import BookingPage from './pages/BookingPage.jsx'
 
 class ErrorBoundary extends Component {
   constructor(props) {
@@ -50,12 +51,18 @@ function App() {
   return user ? <CRODashboard /> : <LoginPage />
 }
 
+const isBookingRoute = window.location.pathname.startsWith('/book')
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ErrorBoundary>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
+      {isBookingRoute ? (
+        <BookingPage />
+      ) : (
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      )}
     </ErrorBoundary>
   </StrictMode>,
 )
