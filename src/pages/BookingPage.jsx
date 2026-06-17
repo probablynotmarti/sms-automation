@@ -327,7 +327,7 @@ export default function BookingPage() {
       const res    = await fetch(BOOK_URL, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ name: name.trim(), phone: phone.trim(), slotId: selectedSlotId }),
+        body:    JSON.stringify({ slot_id: selectedSlotId, customer_name: name.trim(), customer_phone: phone.trim() }),
       })
       const result = await res.json()
 

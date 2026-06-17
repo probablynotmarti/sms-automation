@@ -414,3 +414,6 @@ s3_secret_key = "env(S3_SECRET_KEY)"
 
 [functions.get-available-slots]
 verify_jwt = false
+
+[functions.book-slot]
+verify_jwt = false
