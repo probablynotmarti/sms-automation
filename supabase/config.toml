@@ -417,3 +417,6 @@ verify_jwt = false
 
 [functions.book-slot]
 verify_jwt = false
+
+[functions.missed-call-webhook]
+verify_jwt = false
