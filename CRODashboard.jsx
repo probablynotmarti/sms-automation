@@ -289,6 +289,142 @@ function BulkBar({ count, label, actionLabel, actionIcon: Icon, onAction, onClea
   );
 }
 
+// ─── Missed Call Modal ────────────────────────────────────────────────────────
+
+function MissedCallModal({ customers, onClose, onSend }) {
+  const [phone,  setPhone]  = useState("");
+  const [status, setStatus] = useState(null); // null | "sending" | "success" | "error"
+  const [errMsg, setErrMsg] = useState("");
+
+  function normalizePhone(raw) {
+    const d = raw.replace(/\D/g, "");
+    if (d.startsWith("63") && d.length === 12) return "0" + d.slice(2);
+    if (d.startsWith("9")  && d.length === 10) return "0" + d;
+    return d;
+  }
+
+  const normalized = normalizePhone(phone);
+  const matched    = customers.find(c =>
+    c.phone && c.phone.replace(/\D/g, "").slice(-10) === normalized.slice(-10)
+  ) ?? null;
+
+  async function handleSend() {
+    const p = normalizePhone(phone.trim());
+    if (p.length < 10) return;
+    setStatus("sending");
+    try {
+      await onSend(p, matched);
+      setStatus("success");
+    } catch (e) {
+      setStatus("error");
+      setErrMsg(e.message || "Unknown error");
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm mx-4 p-6">
+        <div className="flex items-center justify-between mb-5">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-orange-100 flex items-center justify-center">
+              <PhoneMissed className="w-4 h-4 text-orange-600"/>
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-slate-800">Log Missed Call</p>
+              <p className="text-xs text-slate-400">Send booking link via SMS</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors">
+            <X className="w-4 h-4"/>
+          </button>
+        </div>
+
+        {status === "success" ? (
+          <div className="text-center py-6">
+            <CheckCircle className="w-10 h-10 text-emerald-500 mx-auto mb-3"/>
+            <p className="text-sm font-semibold text-slate-800 mb-1">SMS Sent!</p>
+            <p className="text-xs text-slate-500 mb-4">
+              {matched
+                ? `Booking link sent to ${matched.name}`
+                : `Booking link sent to ${normalized}`}
+            </p>
+            <button onClick={onClose} className="text-sm text-blue-600 font-medium hover:text-blue-700 transition-colors">
+              Close
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">
+                  Caller's Phone Number
+                </label>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={e => { setPhone(e.target.value); setStatus(null); }}
+                  onKeyDown={e => e.key === "Enter" && handleSend()}
+                  placeholder="09XXXXXXXXX or +639XXXXXXXXX"
+                  autoFocus
+                  disabled={status === "sending"}
+                  className="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-400/30 focus:border-orange-400 transition-colors font-mono"
+                />
+                {phone && (
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Normalized: <span className="font-mono">{normalized || "—"}</span>
+                  </p>
+                )}
+              </div>
+
+              {matched && (
+                <div className="bg-emerald-50 border border-emerald-100 rounded-lg px-3.5 py-2.5">
+                  <p className="text-xs font-semibold text-emerald-700">
+                    Customer found: {matched.name}
+                  </p>
+                  <p className="text-[11px] text-emerald-600 mt-0.5">
+                    {matched.vehicle || "No vehicle on file"} · Call attempt #{[matched.call1, matched.call2, matched.call3].filter(Boolean).length + 1}
+                  </p>
+                </div>
+              )}
+
+              {phone && normalized.length >= 10 && !matched && (
+                <div className="bg-amber-50 border border-amber-100 rounded-lg px-3.5 py-2.5">
+                  <p className="text-xs text-amber-700">
+                    No customer record found — SMS will still be sent with generic greeting.
+                  </p>
+                </div>
+              )}
+
+              {status === "error" && (
+                <p className="text-xs text-red-500 bg-red-50 px-3 py-2 rounded-lg">{errMsg}</p>
+              )}
+            </div>
+
+            <div className="flex gap-2.5 mt-5">
+              <button
+                onClick={onClose}
+                disabled={status === "sending"}
+                className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSend}
+                disabled={normalized.length < 10 || status === "sending"}
+                className="flex-1 px-4 py-2.5 text-sm font-semibold text-white bg-orange-500 hover:bg-orange-600 disabled:opacity-40 rounded-lg transition-colors flex items-center justify-center gap-2"
+              >
+                {status === "sending"
+                  ? <><Loader2 className="w-3.5 h-3.5 animate-spin"/> Sending…</>
+                  : <>Send Booking SMS</>}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // ─── Log Call Modal ───────────────────────────────────────────────────────────
 
 function LogCallModal({ customer, onClose, onSubmit }) {
@@ -1516,6 +1652,7 @@ export default function CRODashboard() {
   const [threadCustomer,    setThreadCustomer]    = useState(null);
   const [loading,           setLoading]           = useState(true);
   const [sendingIds,        setSendingIds]        = useState(new Set());
+  const [missedCallOpen,    setMissedCallOpen]    = useState(false);
   const msgTimers = useRef({});
 
   // ── Load all data from Supabase on mount ──────────────────────────────────
@@ -1701,6 +1838,50 @@ export default function CRODashboard() {
     setPresets(p => p.filter(pr => pr.id !== id));
   };
 
+  // ── Missed call: update customer + send booking-link SMS ──────────────────
+  const handleMissedCall = async (phone, customer) => {
+    const { data: { session } } = await supabase.auth.getSession();
+
+    if (customer) {
+      const today  = todayISO();
+      const update = { missed_call_at: new Date().toISOString() };
+      if (!customer.call1)      update.call1 = today;
+      else if (!customer.call2) update.call2 = today;
+      else                      update.call3 = today;
+      await supabase.from("customers").update(update).eq("id", customer.id);
+      setCustomers(p => p.map(c => c.id === customer.id ? { ...c, ...update } : c));
+    }
+
+    const firstName  = customer ? ` ${customer.name.split(" ")[0]}` : "";
+    const bookingUrl = `${window.location.origin}/book?ref=${encodeURIComponent(phone)}`;
+    const message    =
+      `Hi${firstName}! Sorry we missed your call at Freeway Motor Sales. ` +
+      `Book a time with us here: ${bookingUrl} — reply STOP to opt out`;
+
+    const res = await fetch(
+      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-sms`,
+      {
+        method:  "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${session?.access_token}` },
+        body:    JSON.stringify({ customerId: customer?.id ?? null, phone, message, name: customer?.name ?? "Valued Customer", vehicle: "" }),
+      }
+    );
+    if (!res.ok) throw new Error("SMS send failed — check TextBee is running");
+
+    const logRow = {
+      id:       `missed_${Date.now()}`,
+      type:     "sms",
+      name:     customer?.name ?? "Unknown",
+      phone,
+      message,
+      status:   "Missed Call SMS",
+      remarks:  customer ? `Customer found (ID: ${customer.id})` : "No matching customer record",
+      datetime: new Date().toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
+    };
+    await supabase.from("activity_logs").insert(logRow);
+    setActivityLogs(p => [mapLog(logRow), ...p]);
+  };
+
   // ── Derived (must be before any early return) ─────────────────────────────
   const todayLabel     = new Date().toLocaleDateString("en-US", { weekday:"long", year:"numeric", month:"long", day:"numeric" });
   const username       = user?.user_metadata?.username || user?.email?.split("@")[0] || "CRO";
@@ -1725,17 +1906,19 @@ export default function CRODashboard() {
   }
 
   const NAV = [
-    { id:"dashboard", label:"Dashboard",        Icon:LayoutDashboard },
-    { id:"library",   label:"Customer Library", Icon:Users },
-    { id:"sms",       label:"SMS Queue",        Icon:MessageSquare, badge:smsQueue.length },
-    { id:"replies",   label:"Replies",          Icon:MessageSquare, badge:unreadCount, onSelect: handleOpenReplies },
-    { id:"logs",      label:"Activity Logs",    Icon:History },
-    { id:"upload",    label:"Upload Data",       Icon:Upload },
+    { id:"dashboard",   label:"Dashboard",        Icon:LayoutDashboard },
+    { id:"library",     label:"Customer Library", Icon:Users },
+    { id:"sms",         label:"SMS Queue",        Icon:MessageSquare, badge:smsQueue.length },
+    { id:"replies",     label:"Replies",          Icon:MessageSquare, badge:unreadCount, onSelect: handleOpenReplies },
+    { id:"logs",        label:"Activity Logs",    Icon:History },
+    { id:"upload",      label:"Upload Data",      Icon:Upload },
+    { id:"missedcall",  label:"Missed Call",      Icon:PhoneMissed,   onSelect: () => setMissedCallOpen(true) },
   ];
 
   const TITLES = {
     dashboard:"Dashboard", library:"Customer Library",
     sms:"SMS Approval Queue", replies:"Replies Inbox", logs:"Activity Logs", upload:"Import Data",
+    missedcall:"Missed Call",
   };
 
   return (
@@ -1758,7 +1941,7 @@ export default function CRODashboard() {
           <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest px-3 pb-2">Workspace</p>
           {NAV.map(({id,label,Icon,badge,onSelect})=>{
             const active = activeView===id;
-            const icons = { dashboard:LayoutDashboard, library:Users, sms:MessageSquare, replies:MessageSquare, logs:History, upload:Upload };
+            const icons = { dashboard:LayoutDashboard, library:Users, sms:MessageSquare, replies:MessageSquare, logs:History, upload:Upload, missedcall:PhoneMissed };
             const NavIcon = icons[id] || Icon;
             return (
               <button key={id} onClick={()=>onSelect ? onSelect() : setActiveView(id)}
@@ -1838,6 +2021,14 @@ export default function CRODashboard() {
           {activeView==="upload" && <DataImporterView customers={customers} onImport={handleImport}/>}
         </main>
       </div>
+
+      {missedCallOpen && (
+        <MissedCallModal
+          customers={customers}
+          onClose={() => setMissedCallOpen(false)}
+          onSend={handleMissedCall}
+        />
+      )}
 
       {callModalCustomer && (
         <LogCallModal
