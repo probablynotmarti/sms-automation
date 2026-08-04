@@ -66,6 +66,16 @@ const excelToISO = (serial) => {
 /** Normalise a raw header string: collapse all whitespace runs to a single space. */
 const normalizeHeader = (h) => String(h ?? "").replace(/[\s\n\r]+/g, " ").trim();
 
+// Case-insensitive view of HEADER_MAP — DMS exports vary on capitalisation
+// ("Customer name", "VIN" vs "Vin"), and an exact-case miss silently drops the column.
+const HEADER_LOOKUP = Object.fromEntries(
+  Object.entries(HEADER_MAP).map(([k, v]) => [normalizeHeader(k).toLowerCase(), v])
+);
+
+/** How many mapped columns a given row would yield — used to locate the header row. */
+const headerScore = (row) =>
+  (row ?? []).filter((c) => HEADER_LOOKUP[normalizeHeader(c).toLowerCase()]).length;
+
 /** Sanitise a Philippine mobile number to +63 XXX XXX XXXX. */
 const sanitizePhone = (raw) => {
   const digits = String(raw ?? "").replace(/\D/g, "");
@@ -82,7 +92,7 @@ const sanitizePhone = (raw) => {
 const sanitizeRow = (row, headers, idx = 0) => {
   const raw = {};
   headers.forEach((h, i) => {
-    const key = HEADER_MAP[normalizeHeader(h)];
+    const key = HEADER_LOOKUP[normalizeHeader(h).toLowerCase()];
     if (key) raw[key] = row[i];
   });
 
@@ -539,6 +549,7 @@ function DataImporterView({ customers, onImport }) {
   const [importResult,   setImportResult]   = useState(null); // { added, dupes }
   const [importing,      setImporting]      = useState(false);
   const [importError,    setImportError]    = useState(null);
+  const [foundHeaders,   setFoundHeaders]   = useState([]);
 
   const existingVINs = useMemo(()=>new Set(customers.map(c=>c.vin).filter(Boolean)), [customers]);
 
@@ -549,9 +560,20 @@ function DataImporterView({ customers, onImport }) {
   const parseSheetData = useCallback((wb, sheetName) => {
     const ws   = wb.Sheets[sheetName];
     const rows = XLSX.utils.sheet_to_json(ws, { header:1, defval:"" });
-    if (rows.length < 2) { setParsed([]); return; }
-    const headers = rows[0];
-    const data = rows.slice(1)
+    if (rows.length < 2) { setParsed([]); setFoundHeaders([]); return; }
+
+    // Headers aren't always row 0 — exports often carry a title or count row
+    // above them. Pick whichever of the first 10 rows maps the most columns.
+    let headerIdx = 0, best = headerScore(rows[0]);
+    for (let i = 1; i < Math.min(rows.length, 10); i++) {
+      const score = headerScore(rows[i]);
+      if (score > best) { best = score; headerIdx = i; }
+    }
+
+    const headers = rows[headerIdx];
+    setFoundHeaders(headers.map(normalizeHeader).filter(Boolean));
+
+    const data = rows.slice(headerIdx + 1)
       .filter(r => r.some(c => String(c).trim() !== ""))
       .map((r, i) => sanitizeRow(r, headers, i));
     setParsed(data);
@@ -696,6 +718,48 @@ function DataImporterView({ customers, onImport }) {
               </span>
             )}
           </div>
+
+          {/* No recognisable columns — usually the wrong file or sheet */}
+          {parsed.length > 0 && validRows.length === 0 && (
+            <div className="flex items-start gap-3 px-4 py-4 bg-amber-50 border border-amber-200 rounded-xl">
+              <AlertCircle className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5"/>
+              <div className="text-sm min-w-0">
+                <p className="font-semibold text-amber-800">
+                  Couldn’t find the required columns in “{selectedSheet}”.
+                </p>
+                <p className="text-amber-700 mt-1">
+                  Every row needs both a <span className="font-mono font-medium">Customer Name</span> and
+                  a <span className="font-mono font-medium">VIN</span>. This sheet has {parsed.length} row
+                  {parsed.length!==1?"s":""}, but none had both.
+                </p>
+                {foundHeaders.length > 0 && (
+                  <p className="text-xs text-amber-600 mt-2 break-words">
+                    <span className="font-semibold">Columns found:</span> {foundHeaders.slice(0,10).join(" · ")}
+                    {foundHeaders.length>10 && ` … +${foundHeaders.length-10} more`}
+                  </p>
+                )}
+                {workbook?.SheetNames.length > 1 && (
+                  <p className="text-xs text-amber-600 mt-1">
+                    This file has {workbook.SheetNames.length} sheets — try another tab above.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Parsed fine, but everything is already in the database */}
+          {validRows.length > 0 && newRows.length === 0 && (
+            <div className="flex items-start gap-3 px-4 py-4 bg-blue-50 border border-blue-200 rounded-xl">
+              <CheckCircle className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5"/>
+              <div className="text-sm">
+                <p className="font-semibold text-blue-800">Nothing new to import — already up to date.</p>
+                <p className="text-blue-700 mt-1">
+                  All {validRows.length} row{validRows.length!==1?"s":""} in “{selectedSheet}” match VINs
+                  already in your library, so there’s nothing to add. Duplicates are skipped by VIN.
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Preview table */}
           {validRows.length > 0 && (
